@@ -33,6 +33,7 @@ func _ready() -> void:
 	_setup_lighting()
 	_build_world()
 	_build_landmarks()
+	_build_city_details()
 	_build_car()
 	_build_traffic()
 	_load_progress()
@@ -292,6 +293,99 @@ func _build_landmarks() -> void:
 	add_child(sign)
 	_box(sign, Vector3(0.16, 3.2, 0.16), Vector3(0, -2.0, 0), Color(0.22, 0.22, 0.20))
 	_box(sign, Vector3(0.25, 1.25, 5.2), Vector3(-0.12, 0.2, 0), Color(0.02, 0.36, 0.22))
+
+func _build_city_details() -> void:
+	# Expanded Lahore street dressing: market fronts, signs, traffic signals and landmarks.
+	for i in range(18):
+		var zpos := -float(i) * 18.0 - 18.0
+		for side in [-1.0, 1.0]:
+			var stall := Node3D.new()
+			stall.position = Vector3(side * 9.0, 0.0, zpos)
+			add_child(stall)
+			_box(stall, Vector3(1.8, 1.35, 2.3), Vector3(0, 0.72, 0), [Color(0.55,0.25,0.12), Color(0.12,0.36,0.25), Color(0.62,0.43,0.16)][i % 3])
+			_box(stall, Vector3(2.15, 0.12, 2.6), Vector3(0, 1.48, 0), Color(0.78,0.13,0.08) if i % 2 == 0 else Color(0.05,0.34,0.22))
+			_box(stall, Vector3(2.3, 0.10, 2.7), Vector3(0, 2.18, 0), Color(0.86,0.72,0.43))
+			_box(stall, Vector3(0.10, 1.5, 0.10), Vector3(-0.95, 1.15, 0), Color(0.25,0.23,0.20))
+			_box(stall, Vector3(0.10, 1.5, 0.10), Vector3(0.95, 1.15, 0), Color(0.25,0.23,0.20))
+			# Warm shop display and signboard facing the road.
+			_box(stall, Vector3(0.08, 0.55, 1.5), Vector3(-side * 0.94, 0.95, 0), Color(0.12,0.28,0.34))
+			_box(stall, Vector3(0.12, 0.42, 1.9), Vector3(-side * 1.02, 1.95, 0), Color(0.02,0.30,0.18))
+	# Recognizable Minar-e-Pakistan-inspired tower in the distant skyline.
+	var minar := Node3D.new()
+	minar.position = Vector3(22.0, 0.0, -292.0)
+	add_child(minar)
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 4.0
+	base_mesh.bottom_radius = 5.5
+	base_mesh.height = 1.2
+	base.mesh = base_mesh
+	base.position.y = 0.6
+	base.material_override = _mat(Color(0.72,0.68,0.57))
+	minar.add_child(base)
+	for tier in range(5):
+		var tier_mesh := MeshInstance3D.new()
+		var tower := CylinderMesh.new()
+		tower.bottom_radius = 2.7 - float(tier) * 0.42
+		tower.top_radius = 2.35 - float(tier) * 0.42
+		tower.height = 3.2
+		tier_mesh.mesh = tower
+		tier_mesh.position.y = 2.8 + float(tier) * 3.0
+		tier_mesh.material_override = _mat(Color(0.78,0.73,0.62))
+		minar.add_child(tier_mesh)
+	var spire := MeshInstance3D.new()
+	var spire_mesh := CylinderMesh.new()
+	spire_mesh.top_radius = 0.04
+	spire_mesh.bottom_radius = 0.42
+	spire_mesh.height = 5.0
+	spire.mesh = spire_mesh
+	spire.position.y = 23.0
+	spire.material_override = _mat(Color(0.66,0.62,0.53))
+	minar.add_child(spire)
+	# Overhead Lahore direction board.
+	var gantry := Node3D.new()
+	gantry.position = Vector3(0, 0, -118.0)
+	add_child(gantry)
+	for x in [-5.8, 5.8]:
+		_box(gantry, Vector3(0.22, 5.8, 0.22), Vector3(x, 2.9, 0), Color(0.22,0.24,0.24))
+	_box(gantry, Vector3(12.0, 0.24, 0.25), Vector3(0, 5.5, 0), Color(0.22,0.24,0.24))
+	_box(gantry, Vector3(5.0, 1.35, 0.18), Vector3(0, 4.55, -0.16), Color(0.02,0.34,0.22))
+	# Signal lights at a city junction.
+	for side in [-1.0, 1.0]:
+		var signal := Node3D.new()
+		signal.position = Vector3(side * 7.0, 0, -205.0)
+		add_child(signal)
+		_box(signal, Vector3(0.16, 4.8, 0.16), Vector3(0, 2.4, 0), Color(0.18,0.19,0.18))
+		_box(signal, Vector3(0.55, 1.45, 0.42), Vector3(0, 4.65, 0), Color(0.08,0.08,0.08))
+		for light_index in range(3):
+			var lamp := MeshInstance3D.new()
+			var lamp_mesh := SphereMesh.new()
+			lamp_mesh.radius = 0.14
+			lamp_mesh.height = 0.28
+			lamp.mesh = lamp_mesh
+			lamp.position = Vector3(0, 5.12 - float(light_index) * 0.45, -0.23)
+			lamp.material_override = _mat([Color(0.85,0.08,0.04), Color(0.92,0.62,0.04), Color(0.08,0.68,0.18)][light_index], 0.25)
+			signal.add_child(lamp)
+	# A prominent studio-style title billboard for the game world.
+	var billboard := Node3D.new()
+	billboard.position = Vector3(-12.0, 0.0, -72.0)
+	add_child(billboard)
+	_box(billboard, Vector3(0.24, 7.0, 0.24), Vector3(0, 3.5, 0), Color(0.22,0.22,0.21))
+	_box(billboard, Vector3(0.35, 3.0, 8.0), Vector3(0, 7.2, 0), Color(0.015,0.12,0.08))
+	_box(billboard, Vector3(0.39, 0.12, 8.1), Vector3(0, 8.72, 0), Color(0.75,0.58,0.18))
+	var brand := Label3D.new()
+	brand.text = "RANA RACING PAKISTAN"
+	brand.position = Vector3(0.22, 7.35, 0)
+	brand.rotation.y = PI / 2.0
+	brand.font_size = 72
+	brand.pixel_size = 0.012
+	brand.modulate = Color(0.55,1.0,0.68)
+	billboard.add_child(brand)
+	# Additional lane dividers for a clearer multi-lane road.
+	for lane_x in [-3.55, 3.55]:
+		for mark in range(24):
+			_box(self, Vector3(0.09, 0.035, 4.0), Vector3(lane_x, 0.075, -float(mark) * 14.0 - 5.0), Color(0.86,0.84,0.72))
+
 func _add_vehicle_wheels(parent: Node3D, wheelbase: float, width: float, radius: float) -> void:
 	for x in [-width * 0.5, width * 0.5]:
 		for z in [-wheelbase * 0.32, wheelbase * 0.32]:
