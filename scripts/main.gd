@@ -15,6 +15,9 @@ var hud_label: Label
 var traffic: Array[Node3D] = []
 var distance_km := 0.0
 var crash_cooldown := 0.0
+var selected_vehicle := "mehran"
+var driving_started := false
+var garage_status: Label
 
 func _ready() -> void:
 	_setup_lighting()
@@ -25,6 +28,8 @@ func _ready() -> void:
 	_build_ui()
 
 func _process(delta: float) -> void:
+	if not driving_started:
+		return
 	var target_speed := 24.0 if throttle else 0.0
 	if braking:
 		target_speed = 0.0
@@ -234,25 +239,28 @@ func _add_pakistan_flag(parent: Node3D) -> void:
 	_box(parent, Vector3(0.16, 0.52, 0.04), Vector3(0.06, 2.35, -0.01), Color.WHITE)
 
 func _build_car() -> void:
-	car = Node3D.new()
+	car = _make_pakistani_vehicle(selected_vehicle, Color(0.02, 0.42, 0.20))
 	car.position = Vector3(0, 0.0, -5)
+	car.name = "PlayerVehicle"
 	add_child(car)
-	_box(car, Vector3(1.9, 0.65, 3.5), Vector3(0, 0.72, 0), Color(0.02, 0.42, 0.20))
-	_box(car, Vector3(1.45, 0.65, 1.65), Vector3(0, 1.32, 0.15), Color(0.10, 0.16, 0.19))
-	_box(car, Vector3(1.25, 0.08, 0.06), Vector3(0, 1.55, -0.7), Color(0.65, 0.85, 0.95))
-	for x in [-1.0, 1.0]:
-		for z in [-1.1, 1.1]:
-			var wheel := MeshInstance3D.new()
-			var cylinder := CylinderMesh.new()
-			cylinder.top_radius = 0.38
-			cylinder.bottom_radius = 0.38
-			cylinder.height = 0.22
-			wheel.mesh = cylinder
-			wheel.position = Vector3(x, 0.42, z)
-			wheel.rotation.z = PI / 2.0
-			wheel.material_override = _mat(Color(0.035, 0.035, 0.04))
-			car.add_child(wheel)
-	_add_pakistan_flag(car)
+
+func _select_garage_vehicle(vehicle_type: String, paint: Color) -> void:
+	selected_vehicle = vehicle_type
+	if is_instance_valid(car):
+		car.queue_free()
+	car = _make_pakistani_vehicle(selected_vehicle, paint)
+	car.position = Vector3(0, 0.0, -5)
+	car.name = "PlayerVehicle"
+	add_child(car)
+	if is_instance_valid(garage_status):
+		garage_status.text = "SELECTED: " + vehicle_type.to_upper()
+
+func _start_driving(garage: Control) -> void:
+	driving_started = true
+	garage.visible = false
+	speed = 0.0
+	camera.position = Vector3(0, 5.2, car.position.z + 10.5)
+	camera.look_at(Vector3(0, 1.0, car.position.z - 5.0), Vector3.UP)
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
@@ -293,3 +301,73 @@ func _build_ui() -> void:
 	_make_control("▶", Vector2(136, 390), Vector2(100, 100), "right")
 	_make_control("BRAKE", Vector2(650, 410), Vector2(120, 76), "brake")
 	_make_control("GAS", Vector2(790, 380), Vector2(140, 106), "gas")
+
+	# First-launch vehicle garage overlay.
+	var garage := Control.new()
+	garage.name = "VehicleGarage"
+	garage.position = Vector2(170, 55)
+	garage.size = Vector2(620, 430)
+	layer.add_child(garage)
+
+	var backdrop := ColorRect.new()
+	backdrop.position = Vector2.ZERO
+	backdrop.size = garage.size
+	backdrop.color = Color(0.025, 0.07, 0.06, 0.96)
+	garage.add_child(backdrop)
+
+	var title := Label.new()
+	title.text = "RANA RACING PAKISTAN"
+	title.position = Vector2(24, 16)
+	title.size = Vector2(570, 48)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.45, 0.95, 0.62))
+	garage.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "GARAGE  |  APNI SAWARI SELECT KAREIN"
+	subtitle.position = Vector2(20, 66)
+	subtitle.size = Vector2(580, 34)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 17)
+	subtitle.add_theme_color_override("font_color", Color.WHITE)
+	garage.add_child(subtitle)
+
+	garage_status = Label.new()
+	garage_status.text = "SELECTED: MEHRAN"
+	garage_status.position = Vector2(20, 108)
+	garage_status.size = Vector2(580, 30)
+	garage_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	garage_status.add_theme_font_size_override("font_size", 18)
+	garage_status.add_theme_color_override("font_color", Color(0.95, 0.82, 0.32))
+	garage.add_child(garage_status)
+
+	var vehicle_names := ["MEHRAN", "RICKSHAW", "BUS", "TRUCK", "BIKE"]
+	var vehicle_ids := ["mehran", "rickshaw", "bus", "truck", "bike"]
+	var vehicle_colors := [Color(0.02, 0.42, 0.20), Color(0.05, 0.48, 0.2), Color(0.88, 0.72, 0.12), Color(0.12, 0.32, 0.68), Color(0.78, 0.12, 0.08)]
+	for i in range(vehicle_names.size()):
+		var choice := Button.new()
+		choice.text = vehicle_names[i]
+		choice.position = Vector2(35 + (i % 3) * 185, 160 + int(i / 3) * 66)
+		choice.size = Vector2(165, 52)
+		choice.add_theme_font_size_override("font_size", 18)
+		choice.pressed.connect(_select_garage_vehicle.bind(vehicle_ids[i], vehicle_colors[i]))
+		garage.add_child(choice)
+
+	var drive_button := Button.new()
+	drive_button.text = "START DRIVING"
+	drive_button.position = Vector2(155, 315)
+	drive_button.size = Vector2(310, 66)
+	drive_button.add_theme_font_size_override("font_size", 24)
+	drive_button.add_theme_color_override("font_color", Color(0.04, 0.18, 0.08))
+	drive_button.pressed.connect(_start_driving.bind(garage))
+	garage.add_child(drive_button)
+
+	var hint := Label.new()
+	hint.text = "Pakistan ka flag har sawari par"
+	hint.position = Vector2(20, 388)
+	hint.size = Vector2(580, 28)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 15)
+	hint.add_theme_color_override("font_color", Color.WHITE)
+	garage.add_child(hint)
