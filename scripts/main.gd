@@ -17,6 +17,7 @@ var distance_km := 0.0
 var crash_cooldown := 0.0
 
 func _ready() -> void:
+	_setup_lighting()
 	_build_world()
 	_build_car()
 	_build_traffic()
@@ -63,6 +64,26 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInst
 	mesh_instance.material_override = _mat(color)
 	parent.add_child(mesh_instance)
 	return mesh_instance
+
+func _setup_lighting() -> void:
+	# Bright daylight and ambient fill prevent unlit buildings from rendering black.
+	var world_env := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.55, 0.76, 0.92)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
+	environment.ambient_light_energy = 0.9
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = environment
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.light_energy = 1.35
+	sun.shadow_enabled = false
+	add_child(sun)
 
 func _build_world() -> void:
 	var ground := MeshInstance3D.new()
