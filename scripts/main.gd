@@ -74,7 +74,19 @@ func _setup_lighting() -> void:
 	# Bright daylight and ambient fill prevent unlit buildings from rendering black.
 	var world_env := WorldEnvironment.new()
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.12, 0.32, 0.58)
+	sky_material.sky_horizon_color = Color(0.72, 0.82, 0.91)
+	sky_material.ground_bottom_color = Color(0.16, 0.20, 0.17)
+	sky_material.ground_horizon_color = Color(0.62, 0.68, 0.67)
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_sky_contribution = 0.45
+	environment.tonemap_exposure = 1.05
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.12
 	environment.background_color = Color(0.55, 0.76, 0.92)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
@@ -87,7 +99,9 @@ func _setup_lighting() -> void:
 	sun.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
 	sun.light_color = Color(1.0, 0.96, 0.88)
 	sun.light_energy = 1.35
-	sun.shadow_enabled = false
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 85.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 
 func _build_world() -> void:
@@ -128,8 +142,19 @@ func _build_world() -> void:
 						pane.material_override = _mat(Color(0.12, 0.32, 0.43), 0.28)
 			# Ground-floor storefront accent.
 			var shop_band := _box(building, Vector3(0.09, 0.75, width * 0.72), Vector3(facade_x - side * 0.025, -height / 2.0 + 0.55, 0), [Color(0.72, 0.22, 0.08), Color(0.08, 0.34, 0.28), Color(0.78, 0.58, 0.12)][i % 3])
+			# Architectural trim, balconies and rooftop water tanks add depth to the skyline.
+			_box(building, Vector3(0.14, 0.16, width + 0.18), Vector3(facade_x - side * 0.04, height / 2.0 - 0.12, 0), Color(0.88, 0.82, 0.68))
+			for balcony_index in range(2):
+				var balcony_y := -height / 2.0 + 3.0 + float(balcony_index) * 4.0
+				if balcony_y < height / 2.0 - 1.0:
+					_box(building, Vector3(0.48, 0.10, width * 0.48), Vector3(facade_x - side * 0.20, balcony_y, 0), Color(0.72, 0.72, 0.68))
+					_box(building, Vector3(0.07, 0.48, width * 0.48), Vector3(facade_x - side * 0.42, balcony_y + 0.25, 0), Color(0.30, 0.34, 0.34))
+			_box(building, Vector3(0.42, 0.62, 0.62), Vector3(facade_x, height / 2.0 + 0.35, width * 0.28), Color(0.72, 0.70, 0.62))
 
 	# Roadside trees
+	# Roadside edge strips and a planted central divider detail.
+	_box(self, Vector3(0.22, 0.10, ROAD_LENGTH), Vector3(-5.28, 0.08, -ROAD_LENGTH / 2.0), Color(0.92, 0.82, 0.56))
+	_box(self, Vector3(0.22, 0.10, ROAD_LENGTH), Vector3(5.28, 0.08, -ROAD_LENGTH / 2.0), Color(0.92, 0.82, 0.56))
 	# Raised roadside footpaths.
 	for side in [-1.0, 1.0]:
 		_box(self, Vector3(2.2, 0.22, ROAD_LENGTH), Vector3(side * 6.7, 0.0, -ROAD_LENGTH / 2.0), Color(0.62, 0.60, 0.55))
