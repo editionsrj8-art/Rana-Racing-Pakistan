@@ -149,15 +149,83 @@ func _build_world() -> void:
 			crown.material_override = _mat(Color(0.12, 0.38, 0.16))
 			add_child(crown)
 
+func _add_vehicle_wheels(parent: Node3D, wheelbase: float, width: float, radius: float) -> void:
+	for x in [-width * 0.5, width * 0.5]:
+		for z in [-wheelbase * 0.32, wheelbase * 0.32]:
+			var wheel := MeshInstance3D.new()
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = radius
+			cylinder.bottom_radius = radius
+			cylinder.height = 0.18
+			wheel.mesh = cylinder
+			wheel.position = Vector3(x, radius, z)
+			wheel.rotation.z = PI / 2.0
+			wheel.material_override = _mat(Color(0.035, 0.035, 0.04))
+			parent.add_child(wheel)
+
+func _make_pakistani_vehicle(vehicle_type: String, paint: Color) -> Node3D:
+	var vehicle := Node3D.new()
+	match vehicle_type:
+		"mehran":
+			_box(vehicle, Vector3(1.75, 0.62, 3.0), Vector3(0, 0.68, 0), paint)
+			_box(vehicle, Vector3(1.48, 0.66, 1.55), Vector3(0, 1.27, 0.12), Color(0.12, 0.2, 0.24))
+			_box(vehicle, Vector3(1.65, 0.12, 0.18), Vector3(0, 0.92, -1.52), Color(0.82, 0.82, 0.76))
+			_add_vehicle_wheels(vehicle, 3.0, 1.82, 0.32)
+		"rickshaw":
+			_box(vehicle, Vector3(1.35, 0.5, 1.9), Vector3(0, 0.68, 0), Color(0.05, 0.48, 0.2))
+			_box(vehicle, Vector3(1.42, 0.12, 1.95), Vector3(0, 1.05, 0.05), Color(0.88, 0.72, 0.12))
+			_box(vehicle, Vector3(1.18, 0.58, 0.12), Vector3(0, 1.34, -0.72), Color(0.12, 0.18, 0.2))
+			_box(vehicle, Vector3(0.12, 0.48, 0.12), Vector3(-0.55, 1.32, 0.72), Color(0.8, 0.8, 0.72))
+			_box(vehicle, Vector3(0.12, 0.48, 0.12), Vector3(0.55, 1.32, 0.72), Color(0.8, 0.8, 0.72))
+			_add_vehicle_wheels(vehicle, 1.9, 1.42, 0.3)
+			var front_wheel := MeshInstance3D.new()
+			var front_cylinder := CylinderMesh.new()
+			front_cylinder.top_radius = 0.3
+			front_cylinder.bottom_radius = 0.3
+			front_cylinder.height = 0.18
+			front_wheel.mesh = front_cylinder
+			front_wheel.position = Vector3(0, 0.3, -1.02)
+			front_wheel.rotation.z = PI / 2.0
+			front_wheel.material_override = _mat(Color(0.035, 0.035, 0.04))
+			vehicle.add_child(front_wheel)
+		"bus":
+			_box(vehicle, Vector3(2.15, 1.9, 5.7), Vector3(0, 1.15, 0), paint)
+			_box(vehicle, Vector3(2.0, 0.82, 0.08), Vector3(0, 1.68, -2.88), Color(0.12, 0.22, 0.27))
+			for window_z in [-1.8, -0.65, 0.5, 1.65]:
+				_box(vehicle, Vector3(2.18, 0.72, 0.72), Vector3(0, 1.65, window_z), Color(0.12, 0.27, 0.34))
+			_box(vehicle, Vector3(2.18, 0.18, 5.75), Vector3(0, 0.28, 0), Color(0.78, 0.12, 0.08))
+			_add_vehicle_wheels(vehicle, 5.7, 2.18, 0.42)
+		"truck":
+			_box(vehicle, Vector3(2.0, 1.25, 3.6), Vector3(0, 0.95, 0.65), paint)
+			_box(vehicle, Vector3(1.9, 1.25, 1.45), Vector3(0, 1.05, -1.75), Color(0.08, 0.28, 0.4))
+			_box(vehicle, Vector3(1.7, 0.62, 0.08), Vector3(0, 1.45, -2.5), Color(0.12, 0.22, 0.27))
+			_box(vehicle, Vector3(2.12, 0.2, 0.25), Vector3(0, 1.68, 0.6), Color(0.9, 0.68, 0.12))
+			_add_vehicle_wheels(vehicle, 4.8, 2.12, 0.42)
+		"bike":
+			_box(vehicle, Vector3(0.42, 0.42, 0.9), Vector3(0, 0.92, 0), paint)
+			_box(vehicle, Vector3(0.48, 0.35, 0.52), Vector3(0, 1.25, 0.18), Color(0.08, 0.1, 0.12))
+			for wheel_z in [-0.78, 0.78]:
+				var bike_wheel := MeshInstance3D.new()
+				var bike_cylinder := CylinderMesh.new()
+				bike_cylinder.top_radius = 0.34
+				bike_cylinder.bottom_radius = 0.34
+				bike_cylinder.height = 0.14
+				bike_wheel.mesh = bike_cylinder
+				bike_wheel.position = Vector3(0, 0.34, wheel_z)
+				bike_wheel.rotation.z = PI / 2.0
+				bike_wheel.material_override = _mat(Color(0.025, 0.025, 0.03))
+				vehicle.add_child(bike_wheel)
+			_box(vehicle, Vector3(0.9, 0.07, 0.07), Vector3(0, 1.52, -0.48), Color(0.72, 0.72, 0.72))
+	_add_pakistan_flag(vehicle)
+	return vehicle
+
 func _build_traffic() -> void:
-	var colors := [Color(0.78, 0.12, 0.08), Color(0.88, 0.78, 0.18), Color(0.12, 0.28, 0.72), Color(0.82, 0.82, 0.78)]
-	for i in range(7):
-		var vehicle := Node3D.new()
+	var vehicle_types := ["mehran", "rickshaw", "bus", "truck", "bike", "mehran", "rickshaw"]
+	var colors := [Color(0.82, 0.82, 0.76), Color(0.78, 0.12, 0.08), Color(0.88, 0.72, 0.12), Color(0.12, 0.32, 0.68), Color(0.12, 0.48, 0.24), Color(0.72, 0.72, 0.72), Color(0.08, 0.42, 0.2)]
+	for i in range(vehicle_types.size()):
+		var vehicle := _make_pakistani_vehicle(vehicle_types[i], colors[i])
 		vehicle.position = Vector3([-3.3, 0.0, 3.3][i % 3], 0.0, -float(i) * 42.0 - 55.0)
 		add_child(vehicle)
-		var body_size := Vector3(1.8, 0.72, 3.4) if i % 2 == 0 else Vector3(2.0, 1.35, 4.2)
-		_box(vehicle, body_size, Vector3(0, body_size.y * 0.55, 0), colors[i % colors.size()])
-		_box(vehicle, Vector3(1.35, 0.55, 1.45), Vector3(0, body_size.y + 0.25, 0.15), Color(0.12, 0.17, 0.2))
 		traffic.append(vehicle)
 
 func _add_pakistan_flag(parent: Node3D) -> void:
