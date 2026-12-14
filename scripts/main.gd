@@ -23,6 +23,11 @@ var coins := 0
 var best_distance := 0.0
 var coin_pickups: Array[MeshInstance3D] = []
 var mission_complete := false
+var lives := 3
+var is_paused := false
+var game_over := false
+var pause_panel: Control
+var end_panel: Control
 
 func _ready() -> void:
 	_setup_lighting()
@@ -35,7 +40,7 @@ func _ready() -> void:
 	_build_ui()
 
 func _process(delta: float) -> void:
-	if not driving_started:
+	if not driving_started or is_paused or game_over:
 		return
 	var target_speed := 24.0 if throttle else 0.0
 	if braking:
@@ -60,7 +65,12 @@ func _process(delta: float) -> void:
 			vehicle.position.x = [-3.3, 0.0, 3.3][randi() % 3]
 		if crash_cooldown == 0.0 and absf(vehicle.position.z - car.position.z) < 2.8 and absf(vehicle.position.x - car.position.x) < 1.9:
 			speed = minf(speed, 5.0)
+			lives -= 1
 			crash_cooldown = 1.5
+			if lives <= 0:
+				game_over = true
+				driving_started = false
+				_show_end_screen()
 	if car.position.z < -ROAD_LENGTH + 35.0:
 		car.position.z = -5.0
 	camera.position = camera.position.lerp(Vector3(car.position.x * 0.45, 5.2, car.position.z + 10.5), 4.0 * delta)
@@ -346,6 +356,39 @@ func _start_driving(garage: Control) -> void:
 	camera.position = Vector3(0, 5.2, car.position.z + 10.5)
 	camera.look_at(Vector3(0, 1.0, car.position.z - 5.0), Vector3.UP)
 
+func _toggle_pause() -> void:
+	if game_over or not driving_started:
+		return
+	is_paused = not is_paused
+	pause_panel.visible = is_paused
+	if is_paused:
+		speed = 0.0
+		throttle = false
+		braking = false
+
+func _show_end_screen() -> void:
+	end_panel.visible = true
+	_save_progress()
+
+func _restart_run() -> void:
+	game_over = false
+	is_paused = false
+	driving_started = true
+	lives = 3
+	distance_km = 0.0
+	mission_complete = false
+	speed = 0.0
+	crash_cooldown = 1.5
+	car.position = Vector3(0, 0.0, -5)
+	for i in range(traffic.size()):
+		traffic[i].position = Vector3([-3.3, 0.0, 3.3][i % 3], 0.0, -float(i) * 42.0 - 55.0)
+	for i in range(coin_pickups.size()):
+		coin_pickups[i].position = Vector3([-3.3, 0.0, 3.3][i % 3], 1.15, -float(i) * 27.0 - 30.0)
+	end_panel.visible = false
+	pause_panel.visible = false
+	camera.position = Vector3(0, 5.2, car.position.z + 10.5)
+	camera.look_at(Vector3(0, 1.0, car.position.z - 5.0), Vector3.UP)
+
 func _build_camera() -> void:
 	camera = Camera3D.new()
 	camera.position = Vector3(0, 5.2, 5.5)
@@ -385,12 +428,64 @@ func _build_ui() -> void:
 	_make_control("▶", Vector2(136, 390), Vector2(100, 100), "right")
 	_make_control("BRAKE", Vector2(650, 410), Vector2(120, 76), "brake")
 	_make_control("GAS", Vector2(790, 380), Vector2(140, 106), "gas")
+	var pause_button := Button.new()
+	pause_button.text = "PAUSE"
+	pause_button.position = Vector2(820, 12)
+	pause_button.size = Vector2(115, 48)
+	pause_button.pressed.connect(_toggle_pause)
+	layer.add_child(pause_button)
 	mission_label = Label.new()
 	mission_label.position = Vector2(18, 43)
 	mission_label.size = Vector2(900, 30)
 	mission_label.add_theme_font_size_override("font_size", 17)
 	mission_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
 	layer.add_child(mission_label)
+
+	pause_panel = Control.new()
+	pause_panel.position = Vector2(300, 150)
+	pause_panel.size = Vector2(360, 230)
+	pause_panel.visible = false
+	layer.add_child(pause_panel)
+	var pause_bg := ColorRect.new()
+	pause_bg.size = pause_panel.size
+	pause_bg.color = Color(0.02, 0.06, 0.05, 0.96)
+	pause_panel.add_child(pause_bg)
+	var pause_title := Label.new()
+	pause_title.text = "GAME PAUSED"
+	pause_title.position = Vector2(30, 25)
+	pause_title.size = Vector2(300, 50)
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title.add_theme_font_size_override("font_size", 28)
+	pause_panel.add_child(pause_title)
+	var resume_button := Button.new()
+	resume_button.text = "RESUME"
+	resume_button.position = Vector2(75, 105)
+	resume_button.size = Vector2(210, 55)
+	resume_button.pressed.connect(_toggle_pause)
+	pause_panel.add_child(resume_button)
+	end_panel = Control.new()
+	end_panel.position = Vector2(270, 130)
+	end_panel.size = Vector2(420, 270)
+	end_panel.visible = false
+	layer.add_child(end_panel)
+	var end_bg := ColorRect.new()
+	end_bg.size = end_panel.size
+	end_bg.color = Color(0.02, 0.06, 0.05, 0.97)
+	end_panel.add_child(end_bg)
+	var end_title := Label.new()
+	end_title.text = "RACE OVER"
+	end_title.position = Vector2(25, 25)
+	end_title.size = Vector2(370, 55)
+	end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	end_title.add_theme_font_size_override("font_size", 30)
+	end_title.add_theme_color_override("font_color", Color(1.0, 0.75, 0.25))
+	end_panel.add_child(end_title)
+	var restart_button := Button.new()
+	restart_button.text = "PLAY AGAIN"
+	restart_button.position = Vector2(95, 145)
+	restart_button.size = Vector2(230, 60)
+	restart_button.pressed.connect(_restart_run)
+	end_panel.add_child(restart_button)
 
 	# First-launch vehicle garage overlay.
 	var garage := Control.new()
