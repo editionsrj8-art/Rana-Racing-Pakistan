@@ -112,8 +112,30 @@ func _build_world() -> void:
 			var height := randf_range(5.0, 15.0)
 			var building := _box(self, Vector3(width, height, 8.0), Vector3(side * randf_range(9.0, 17.0), height / 2.0, zpos), [Color(0.72, 0.61, 0.48), Color(0.77, 0.73, 0.62), Color(0.55, 0.63, 0.66)][i % 3])
 			building.name = "PakistaniStreetBuilding"
+			# Front facade: warm shop shutters and repeated upper-floor windows.
+			var facade_x := -side * (width / 2.0 + 0.035)
+			for floor_index in range(3):
+				for window_index in range(2):
+					var wx := -width * 0.22 + float(window_index) * width * 0.44
+					var wy := -height / 2.0 + 1.5 + float(floor_index) * 3.0
+					if wy < height / 2.0 - 0.45:
+						var pane := _box(building, Vector3(0.07, 1.05, 0.82), Vector3(facade_x, wy, wx), Color(0.12, 0.32, 0.43))
+						pane.material_override = _mat(Color(0.12, 0.32, 0.43), 0.28)
+			# Ground-floor storefront accent.
+			var shop_band := _box(building, Vector3(0.09, 0.75, width * 0.72), Vector3(facade_x - side * 0.025, -height / 2.0 + 0.55, 0), [Color(0.72, 0.22, 0.08), Color(0.08, 0.34, 0.28), Color(0.78, 0.58, 0.12)][i % 3])
 
 	# Roadside trees
+	# Raised roadside footpaths.
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(2.2, 0.22, ROAD_LENGTH), Vector3(side * 6.7, 0.0, -ROAD_LENGTH / 2.0), Color(0.62, 0.60, 0.55))
+
+	# Street lamps along both sides.
+	for i in range(16):
+		for side in [-1.0, 1.0]:
+			var lamp_z := -float(i) * 22.0 - 10.0
+			_box(self, Vector3(0.12, 5.2, 0.12), Vector3(side * 8.1, 2.6, lamp_z), Color(0.22, 0.23, 0.24))
+			_box(self, Vector3(0.85, 0.12, 0.22), Vector3(side * 7.75, 5.15, lamp_z), Color(0.88, 0.82, 0.60))
+
 	for i in range(18):
 		for side in [-1.0, 1.0]:
 			var zpos := -float(i) * 18.0 - 12.0
