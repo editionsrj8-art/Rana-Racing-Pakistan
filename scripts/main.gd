@@ -12,10 +12,14 @@ var braking := false
 var steer_left := false
 var steer_right := false
 var hud_label: Label
+var traffic: Array[Node3D] = []
+var distance_km := 0.0
+var crash_cooldown := 0.0
 
 func _ready() -> void:
 	_build_world()
 	_build_car()
+	_build_traffic()
 	_build_camera()
 	_build_ui()
 
@@ -28,11 +32,21 @@ func _process(delta: float) -> void:
 	steering = move_toward(steering, steer_input, 3.5 * delta)
 	car.position.x = clampf(car.position.x + steering * (3.0 + speed * 0.12) * delta, -5.0, 5.0)
 	car.position.z -= speed * delta
+	distance_km += speed * delta / 1000.0
+	crash_cooldown = maxf(0.0, crash_cooldown - delta)
+	for vehicle in traffic:
+		vehicle.position.z += (8.0 + speed * 0.22) * delta
+		if vehicle.position.z > car.position.z + 13.0:
+			vehicle.position.z = car.position.z - randf_range(100.0, 290.0)
+			vehicle.position.x = [-3.3, 0.0, 3.3][randi() % 3]
+		if crash_cooldown == 0.0 and absf(vehicle.position.z - car.position.z) < 2.8 and absf(vehicle.position.x - car.position.x) < 1.9:
+			speed = minf(speed, 5.0)
+			crash_cooldown = 1.5
 	if car.position.z < -ROAD_LENGTH + 35.0:
 		car.position.z = -5.0
 	camera.position = camera.position.lerp(Vector3(car.position.x * 0.45, 5.2, car.position.z + 10.5), 4.0 * delta)
 	camera.look_at(Vector3(car.position.x, 1.0, car.position.z - 5.0), Vector3.UP)
-	hud_label.text = "RANA RACING PAKISTAN   |   SPEED: %d km/h" % int(speed * 3.2)
+	hud_label.text = "RANA JAMEEL  |  LAHORE  |  SPEED: %d km/h  |  DISTANCE: %.2f km" % [int(speed * 3.2), distance_km]
 
 func _mat(color: Color, roughness := 0.85) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -91,6 +105,17 @@ func _build_world() -> void:
 			crown.position = Vector3(side * 7.5, 3.1, zpos)
 			crown.material_override = _mat(Color(0.12, 0.38, 0.16))
 			add_child(crown)
+
+func _build_traffic() -> void:
+	var colors := [Color(0.78, 0.12, 0.08), Color(0.88, 0.78, 0.18), Color(0.12, 0.28, 0.72), Color(0.82, 0.82, 0.78)]
+	for i in range(7):
+		var vehicle := Node3D.new()
+		vehicle.position = Vector3([-3.3, 0.0, 3.3][i % 3], 0.0, -float(i) * 42.0 - 55.0)
+		add_child(vehicle)
+		var body_size := Vector3(1.8, 0.72, 3.4) if i % 2 == 0 else Vector3(2.0, 1.35, 4.2)
+		_box(vehicle, body_size, Vector3(0, body_size.y * 0.55, 0), colors[i % colors.size()])
+		_box(vehicle, Vector3(1.35, 0.55, 1.45), Vector3(0, body_size.y + 0.25, 0.15), Color(0.12, 0.17, 0.2))
+		traffic.append(vehicle)
 
 func _add_pakistan_flag(parent: Node3D) -> void:
 	_box(parent, Vector3(0.07, 0.9, 0.07), Vector3(0, 1.85, 0), Color(0.78, 0.78, 0.78))
