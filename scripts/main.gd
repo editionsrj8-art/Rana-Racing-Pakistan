@@ -1,0 +1,159 @@
+extends Node3D
+
+const ROAD_LENGTH := 360.0
+const LANE_WIDTH := 3.5
+
+var car: Node3D
+var camera: Camera3D
+var speed := 0.0
+var steering := 0.0
+var throttle := false
+var braking := false
+var steer_left := false
+var steer_right := false
+var hud_label: Label
+
+func _ready() -> void:
+	_build_world()
+	_build_car()
+	_build_camera()
+	_build_ui()
+
+func _process(delta: float) -> void:
+	var target_speed := 24.0 if throttle else 0.0
+	if braking:
+		target_speed = 0.0
+	speed = move_toward(speed, target_speed, (12.0 if braking else 5.0) * delta)
+	var steer_input := float(steer_right) - float(steer_left)
+	steering = move_toward(steering, steer_input, 3.5 * delta)
+	car.position.x = clampf(car.position.x + steering * (3.0 + speed * 0.12) * delta, -5.0, 5.0)
+	car.position.z -= speed * delta
+	if car.position.z < -ROAD_LENGTH + 35.0:
+		car.position.z = -5.0
+	camera.position = camera.position.lerp(Vector3(car.position.x * 0.45, 5.2, car.position.z + 10.5), 4.0 * delta)
+	camera.look_at(Vector3(car.position.x, 1.0, car.position.z - 5.0), Vector3.UP)
+	hud_label.text = "RANA RACING PAKISTAN   |   SPEED: %d km/h" % int(speed * 3.2)
+
+func _mat(color: Color, roughness := 0.85) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	return material
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.position = pos
+	mesh_instance.material_override = _mat(color)
+	parent.add_child(mesh_instance)
+	return mesh_instance
+
+func _build_world() -> void:
+	var ground := MeshInstance3D.new()
+	var ground_mesh := PlaneMesh.new()
+	ground_mesh.size = Vector2(100, ROAD_LENGTH + 100)
+	ground.mesh = ground_mesh
+	ground.position = Vector3(0, -0.12, -ROAD_LENGTH / 2.0)
+	ground.material_override = _mat(Color(0.20, 0.43, 0.22))
+	add_child(ground)
+
+	var road := MeshInstance3D.new()
+	var road_mesh := BoxMesh.new()
+	road_mesh.size = Vector3(11.0, 0.12, ROAD_LENGTH)
+	road.mesh = road_mesh
+	road.position = Vector3(0, -0.02, -ROAD_LENGTH / 2.0)
+	road.material_override = _mat(Color(0.16, 0.17, 0.18))
+	add_child(road)
+
+	for side in [-1.0, 1.0]:
+		_box(self, Vector3(0.18, 0.08, ROAD_LENGTH), Vector3(side * 5.1, 0.06, -ROAD_LENGTH / 2.0), Color.WHITE)
+		for z in range(0, int(ROAD_LENGTH), 12):
+			_box(self, Vector3(0.13, 0.04, 5.0), Vector3(0, 0.07, -float(z)), Color(0.95, 0.88, 0.55))
+		for i in range(24):
+			var zpos := -float(i) * 14.0 - 8.0
+			var width := randf_range(4.0, 8.0)
+			var height := randf_range(5.0, 15.0)
+			var building := _box(self, Vector3(width, height, 8.0), Vector3(side * randf_range(9.0, 17.0), height / 2.0, zpos), [Color(0.72, 0.61, 0.48), Color(0.77, 0.73, 0.62), Color(0.55, 0.63, 0.66)][i % 3])
+			building.name = "PakistaniStreetBuilding"
+
+	# Roadside trees
+	for i in range(18):
+		for side in [-1.0, 1.0]:
+			var zpos := -float(i) * 18.0 - 12.0
+			_box(self, Vector3(0.5, 2.2, 0.5), Vector3(side * 7.5, 1.1, zpos), Color(0.35, 0.22, 0.12))
+			var crown := MeshInstance3D.new()
+			var sphere := SphereMesh.new()
+			sphere.radius = 1.5
+			sphere.height = 3.0
+			crown.mesh = sphere
+			crown.position = Vector3(side * 7.5, 3.1, zpos)
+			crown.material_override = _mat(Color(0.12, 0.38, 0.16))
+			add_child(crown)
+
+func _add_pakistan_flag(parent: Node3D) -> void:
+	_box(parent, Vector3(0.07, 0.9, 0.07), Vector3(0, 1.85, 0), Color(0.78, 0.78, 0.78))
+	_box(parent, Vector3(0.9, 0.52, 0.035), Vector3(0.43, 2.35, 0), Color(0.0, 0.42, 0.18))
+	_box(parent, Vector3(0.16, 0.52, 0.04), Vector3(0.06, 2.35, -0.01), Color.WHITE)
+
+func _build_car() -> void:
+	car = Node3D.new()
+	car.position = Vector3(0, 0.0, -5)
+	add_child(car)
+	_box(car, Vector3(1.9, 0.65, 3.5), Vector3(0, 0.72, 0), Color(0.02, 0.42, 0.20))
+	_box(car, Vector3(1.45, 0.65, 1.65), Vector3(0, 1.32, 0.15), Color(0.10, 0.16, 0.19))
+	_box(car, Vector3(1.25, 0.08, 0.06), Vector3(0, 1.55, -0.7), Color(0.65, 0.85, 0.95))
+	for x in [-1.0, 1.0]:
+		for z in [-1.1, 1.1]:
+			var wheel := MeshInstance3D.new()
+			var cylinder := CylinderMesh.new()
+			cylinder.top_radius = 0.38
+			cylinder.bottom_radius = 0.38
+			cylinder.height = 0.22
+			wheel.mesh = cylinder
+			wheel.position = Vector3(x, 0.42, z)
+			wheel.rotation.z = PI / 2.0
+			wheel.material_override = _mat(Color(0.035, 0.035, 0.04))
+			car.add_child(wheel)
+	_add_pakistan_flag(car)
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.position = Vector3(0, 5.2, 5.5)
+	camera.fov = 72
+	add_child(camera)
+	camera.current = true
+	camera.look_at(Vector3(0, 1, -10), Vector3.UP)
+
+func _make_control(text_value: String, pos: Vector2, size: Vector2, action: String) -> void:
+	var button := Button.new()
+	button.text = text_value
+	button.position = pos
+	button.size = size
+	button.add_theme_font_size_override("font_size", 24)
+	button.modulate = Color(1, 1, 1, 0.88)
+	button.button_down.connect(func(): _set_control(action, true))
+	button.button_up.connect(func(): _set_control(action, false))
+	$HUD.add_child(button)
+
+func _set_control(action: String, value: bool) -> void:
+	match action:
+		"left": steer_left = value
+		"right": steer_right = value
+		"gas": throttle = value
+		"brake": braking = value
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+	hud_label = Label.new()
+	hud_label.position = Vector2(18, 14)
+	hud_label.add_theme_font_size_override("font_size", 20)
+	hud_label.add_theme_color_override("font_color", Color.WHITE)
+	layer.add_child(hud_label)
+	_make_control("◀", Vector2(24, 390), Vector2(100, 100), "left")
+	_make_control("▶", Vector2(136, 390), Vector2(100, 100), "right")
+	_make_control("BRAKE", Vector2(650, 410), Vector2(120, 76), "brake")
+	_make_control("GAS", Vector2(790, 380), Vector2(140, 106), "gas")
