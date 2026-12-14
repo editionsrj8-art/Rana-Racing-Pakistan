@@ -1,0 +1,59 @@
+name: Build Rana Racing Pakistan 3D Android APK
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "project.godot"
+      - "main.tscn"
+      - "scripts/**"
+      - "export_presets.cfg"
+      - ".github/workflows/godot-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34" "cmdline-tools;latest"
+
+      - name: Set up Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Import and validate Godot project
+        run: |
+          godot --headless --editor --path . --quit
+
+      - name: Export 3D Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/Rana-Racing-Pakistan.apk
+
+      - name: Upload 3D game APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rana-Racing-Pakistan-3D-Android
+          path: build/Rana-Racing-Pakistan.apk
+          if-no-files-found: error
