@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
             float cx=w*.5f+lane*w*.16f, cy=h*.78f;paint(c,Color.rgb(20,110,220));c.drawRoundRect(cx-w*.055f,cy-h*.13f,cx+w*.055f,cy+h*.04f,18,18,p);paint(c,Color.CYAN);c.drawRoundRect(cx-w*.04f,cy-h*.11f,cx+w*.04f,cy-h*.025f,10,10,p);
             // Pakistan flag on roof
             paint(c,Color.rgb(0,100,0));c.drawRect(cx-2,cy-h*.19f,cx+2,cy-h*.13f,p);c.drawRect(cx+2,cy-h*.19f,cx+w*.035f,cy-h*.165f,p);paint(c,Color.WHITE);c.drawCircle(cx+w*.023f,cy-h*.177f,3,p);
-            paint(c,Color.BLACK);c.setTextSize(24);c.drawText("RANA RACING PAKISTAN",24,36,p);c.setTextSize(18);c.drawText("SPEED "+(int)speed+" km/h   DISTANCE "+String.format("%.2f",distance)+" km",24,64,p);
+            paint(c,Color.BLACK);p.setTextSize(24);c.drawText("RANA RACING PAKISTAN",24,36,p);p.setTextSize(18);c.drawText("SPEED "+(int)speed+" km/h   DISTANCE "+String.format("%.2f",distance)+" km",24,64,p);
             drawButton(c,w*.08f,h*.82f,w*.22f,h*.96f,"LEFT");drawButton(c,w*.24f,h*.82f,w*.38f,h*.96f,"RIGHT");drawButton(c,w*.72f,h*.82f,w*.86f,h*.96f,"BRAKE");drawButton(c,w*.88f,h*.82f,w*.98f,h*.96f,"GO");
             postInvalidateDelayed(30);
         }
