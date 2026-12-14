@@ -32,6 +32,7 @@ var end_panel: Control
 func _ready() -> void:
 	_setup_lighting()
 	_build_world()
+	_build_landmarks()
 	_build_car()
 	_build_traffic()
 	_load_progress()
@@ -49,6 +50,7 @@ func _process(delta: float) -> void:
 	var steer_input := float(steer_right) - float(steer_left)
 	steering = move_toward(steering, steer_input, 3.5 * delta)
 	car.position.x = clampf(car.position.x + steering * (3.0 + speed * 0.12) * delta, -5.0, 5.0)
+	car.rotation.z = lerpf(car.rotation.z, -steering * 0.055, 5.0 * delta)
 	car.position.z -= speed * delta
 	distance_km += speed * delta / 1000.0
 	best_distance = maxf(best_distance, distance_km)
@@ -75,6 +77,7 @@ func _process(delta: float) -> void:
 		car.position.z = -5.0
 	camera.position = camera.position.lerp(Vector3(car.position.x * 0.45, 5.2, car.position.z + 10.5), 4.0 * delta)
 	camera.look_at(Vector3(car.position.x, 1.0, car.position.z - 5.0), Vector3.UP)
+	camera.fov = lerpf(camera.fov, 72.0 + speed * 0.28, 2.0 * delta)
 	hud_label.text = "RANA JAMEEL  |  LAHORE  |  SPEED: %d km/h  |  DISTANCE: %.2f km  |  COINS: %d" % [int(speed * 3.2), distance_km, coins]
 	if is_instance_valid(mission_label):
 		mission_label.text = ("MISSION COMPLETE! +100 COINS" if mission_complete else "MISSION: DRIVE 1.00 KM  |  %.2f / 1.00 KM" % distance_km) + "  |  BEST: %.2f KM" % best_distance
@@ -248,6 +251,47 @@ func _update_collectibles() -> void:
 			pickup.position.z = car.position.z - randf_range(100.0, 260.0)
 			pickup.position.x = [-3.3, 0.0, 3.3][randi() % 3]
 
+func _build_landmarks() -> void:
+	# Lahore-inspired mosque landmark with domes and minarets, built from lightweight meshes.
+	var mosque := Node3D.new()
+	mosque.position = Vector3(-18.0, 0.0, -165.0)
+	add_child(mosque)
+	_box(mosque, Vector3(12.0, 1.0, 7.0), Vector3(0, 0.5, 0), Color(0.78, 0.72, 0.58))
+	_box(mosque, Vector3(10.0, 4.0, 5.0), Vector3(0, 2.5, 0), Color(0.82, 0.78, 0.67))
+	_box(mosque, Vector3(10.4, 0.35, 5.4), Vector3(0, 4.55, 0), Color(0.18, 0.38, 0.28))
+	for x in [-4.2, 4.2]:
+		for z in [-1.5, 1.5]:
+			var minaret := MeshInstance3D.new()
+			var shaft := CylinderMesh.new()
+			shaft.top_radius = 0.38
+			shaft.bottom_radius = 0.58
+			shaft.height = 8.0
+			minaret.mesh = shaft
+			minaret.position = Vector3(x, 4.0, z)
+			minaret.material_override = _mat(Color(0.83, 0.79, 0.68))
+			mosque.add_child(minaret)
+			var cap := MeshInstance3D.new()
+			var cap_mesh := SphereMesh.new()
+			cap_mesh.radius = 0.72
+			cap_mesh.height = 1.2
+			cap.mesh = cap_mesh
+			cap.position = Vector3(x, 8.5, z)
+			cap.material_override = _mat(Color(0.16, 0.42, 0.29), 0.35)
+			mosque.add_child(cap)
+	var dome := MeshInstance3D.new()
+	var dome_mesh := SphereMesh.new()
+	dome_mesh.radius = 2.0
+	dome_mesh.height = 2.7
+	dome.mesh = dome_mesh
+	dome.position = Vector3(0, 5.9, 0)
+	dome.material_override = _mat(Color(0.17, 0.43, 0.30), 0.3)
+	mosque.add_child(dome)
+	# Decorative roadside market sign to establish a Pakistani city atmosphere.
+	var sign := Node3D.new()
+	sign.position = Vector3(7.8, 4.0, -95.0)
+	add_child(sign)
+	_box(sign, Vector3(0.16, 3.2, 0.16), Vector3(0, -2.0, 0), Color(0.22, 0.22, 0.20))
+	_box(sign, Vector3(0.25, 1.25, 5.2), Vector3(-0.12, 0.2, 0), Color(0.02, 0.36, 0.22))
 func _add_vehicle_wheels(parent: Node3D, wheelbase: float, width: float, radius: float) -> void:
 	for x in [-width * 0.5, width * 0.5]:
 		for z in [-wheelbase * 0.32, wheelbase * 0.32]:
