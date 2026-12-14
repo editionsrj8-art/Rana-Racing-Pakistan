@@ -18,12 +18,19 @@ var crash_cooldown := 0.0
 var selected_vehicle := "mehran"
 var driving_started := false
 var garage_status: Label
+var mission_label: Label
+var coins := 0
+var best_distance := 0.0
+var coin_pickups: Array[MeshInstance3D] = []
+var mission_complete := false
 
 func _ready() -> void:
 	_setup_lighting()
 	_build_world()
 	_build_car()
 	_build_traffic()
+	_load_progress()
+	_build_collectibles()
 	_build_camera()
 	_build_ui()
 
@@ -39,6 +46,12 @@ func _process(delta: float) -> void:
 	car.position.x = clampf(car.position.x + steering * (3.0 + speed * 0.12) * delta, -5.0, 5.0)
 	car.position.z -= speed * delta
 	distance_km += speed * delta / 1000.0
+	best_distance = maxf(best_distance, distance_km)
+	_update_collectibles()
+	if distance_km >= 1.0 and not mission_complete:
+		mission_complete = true
+		coins += 100
+		_save_progress()
 	crash_cooldown = maxf(0.0, crash_cooldown - delta)
 	for vehicle in traffic:
 		vehicle.position.z += (8.0 + speed * 0.22) * delta
@@ -52,7 +65,9 @@ func _process(delta: float) -> void:
 		car.position.z = -5.0
 	camera.position = camera.position.lerp(Vector3(car.position.x * 0.45, 5.2, car.position.z + 10.5), 4.0 * delta)
 	camera.look_at(Vector3(car.position.x, 1.0, car.position.z - 5.0), Vector3.UP)
-	hud_label.text = "RANA JAMEEL  |  LAHORE  |  SPEED: %d km/h  |  DISTANCE: %.2f km" % [int(speed * 3.2), distance_km]
+	hud_label.text = "RANA JAMEEL  |  LAHORE  |  SPEED: %d km/h  |  DISTANCE: %.2f km  |  COINS: %d" % [int(speed * 3.2), distance_km, coins]
+	if is_instance_valid(mission_label):
+		mission_label.text = ("MISSION COMPLETE! +100 COINS" if mission_complete else "MISSION: DRIVE 1.00 KM  |  %.2f / 1.00 KM" % distance_km) + "  |  BEST: %.2f KM" % best_distance
 
 func _mat(color: Color, roughness := 0.85) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -178,6 +193,50 @@ func _build_world() -> void:
 			crown.position = Vector3(side * 7.5, 3.1, zpos)
 			crown.material_override = _mat(Color(0.12, 0.38, 0.16))
 			add_child(crown)
+
+
+func _load_progress() -> void:
+	var save := ConfigFile.new()
+	if save.load("user://rana_racing_progress.cfg") == OK:
+		coins = int(save.get_value("progress", "coins", 0))
+		best_distance = float(save.get_value("progress", "best_distance", 0.0))
+
+func _save_progress() -> void:
+	var save := ConfigFile.new()
+	save.set_value("progress", "coins", coins)
+	save.set_value("progress", "best_distance", best_distance)
+	save.save("user://rana_racing_progress.cfg")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_progress()
+
+func _build_collectibles() -> void:
+	for i in range(12):
+		var pickup := MeshInstance3D.new()
+		var coin_mesh := CylinderMesh.new()
+		coin_mesh.top_radius = 0.48
+		coin_mesh.bottom_radius = 0.48
+		coin_mesh.height = 0.12
+		pickup.mesh = coin_mesh
+		pickup.rotation_degrees.x = 90.0
+		pickup.position = Vector3([-3.3, 0.0, 3.3][i % 3], 1.15, -float(i) * 27.0 - 30.0)
+		var gold := _mat(Color(1.0, 0.72, 0.08), 0.3)
+		gold.metallic = 0.65
+		pickup.material_override = gold
+		add_child(pickup)
+		coin_pickups.append(pickup)
+
+func _update_collectibles() -> void:
+	for pickup in coin_pickups:
+		if absf(pickup.position.z - car.position.z) < 2.0 and absf(pickup.position.x - car.position.x) < 1.55:
+			coins += 5
+			pickup.position.z = car.position.z - randf_range(100.0, 260.0)
+			pickup.position.x = [-3.3, 0.0, 3.3][randi() % 3]
+			_save_progress()
+		elif pickup.position.z > car.position.z + 12.0:
+			pickup.position.z = car.position.z - randf_range(100.0, 260.0)
+			pickup.position.x = [-3.3, 0.0, 3.3][randi() % 3]
 
 func _add_vehicle_wheels(parent: Node3D, wheelbase: float, width: float, radius: float) -> void:
 	for x in [-width * 0.5, width * 0.5]:
@@ -326,6 +385,12 @@ func _build_ui() -> void:
 	_make_control("▶", Vector2(136, 390), Vector2(100, 100), "right")
 	_make_control("BRAKE", Vector2(650, 410), Vector2(120, 76), "brake")
 	_make_control("GAS", Vector2(790, 380), Vector2(140, 106), "gas")
+	mission_label = Label.new()
+	mission_label.position = Vector2(18, 43)
+	mission_label.size = Vector2(900, 30)
+	mission_label.add_theme_font_size_override("font_size", 17)
+	mission_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
+	layer.add_child(mission_label)
 
 	# First-launch vehicle garage overlay.
 	var garage := Control.new()
